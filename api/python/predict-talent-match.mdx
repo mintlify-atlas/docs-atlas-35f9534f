@@ -1,7 +1,7 @@
 ---
-title: "POST /predict/talent-match — Developer Profile Classification"
+title: "POST /predict/talent-match — Developer Career Profiling"
 sidebarTitle: "POST /predict/talent-match"
-description: "POST /predict/talent-match matches a developer's skill scores and preferences to one of four career profiles: Frontend React, Backend Spring, Data Analyst, or Fullstack Junior."
+description: "POST /predict/talent-match maps a developer skill scores to one of four career profiles: Frontend React, Backend Spring, Data Analyst, or Fullstack Junior."
 ---
 
 The `/predict/talent-match` endpoint classifies a developer's technical profile into one of four career tracks by combining self-assessed skill scores across five technology areas with their project experience count and stated career preference. The RandomForest model applies weighted scoring across Frontend, Backend, Data, and Fullstack dimensions to determine the best-fit profile. The response includes confidence, a four-profile probability ranking, and a concrete development roadmap tailored to the predicted track.

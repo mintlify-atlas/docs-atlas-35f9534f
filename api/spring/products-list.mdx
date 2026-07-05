@@ -1,21 +1,21 @@
 ---
 title: "GET /api/productos — List All Products from MySQL"
-sidebarTitle: "GET /api/productos"
-description: "GET /api/productos returns the full product catalog stored in MySQL. Each product includes stock, sales, discount, and rating fields used for AI demand prediction."
+sidebarTitle: "List Products"
+description: "Returns the full SmartStock360 product catalog from MySQL. Each Producto carries stock, sales, discount, and rating fields used by the AI prediction model."
 ---
 
 The `GET /api/productos` endpoint returns every product row persisted in the SmartStock360 MySQL database via Spring Data JPA. Clients receive a JSON array of `Producto` objects, each carrying all the operational and merchandising attributes that feed the AI demand-prediction model — making this endpoint the natural starting point for any dashboard, report, or prediction workflow.
 
 ## Endpoint
 
-| Property     | Value                            |
-| ------------ | -------------------------------- |
-| **Method**   | `GET`                            |
-| **Path**     | `/api/productos`                 |
-| **Base URL** | `http://localhost:8080`          |
+| Property     | Value                                 |
+| ------------ | ------------------------------------- |
+| **Method**   | `GET`                                 |
+| **Path**     | `/api/productos`                      |
+| **Base URL** | `http://localhost:8080`               |
 | **Full URL** | `http://localhost:8080/api/productos` |
-| **CORS**     | All origins (`*`)                |
-| **Auth**     | None                             |
+| **CORS**     | All origins (`*`)                     |
+| **Auth**     | None                                  |
 
 ## Request Parameters
 
@@ -48,7 +48,7 @@ Returns an HTTP `200 OK` with a JSON array. Each element of the array is a `Prod
 </ResponseField>
 
 <ResponseField name="descuentoPct" type="number" required>
-  Active discount applied to the product, expressed as an integer percentage in the range `0`–`100`. `0` means no active promotion.
+  Active discount applied to the product, expressed as an integer percentage. `0` means no active promotion.
 </ResponseField>
 
 <ResponseField name="temporada" type="number" required>

@@ -1,7 +1,7 @@
 ---
-title: "SmartStock360 System Architecture and Data Flow"
+title: "SmartStock360 System Architecture and Data Flow Guide"
 sidebarTitle: "Architecture"
-description: "SmartStock360 uses a three-tier architecture: a React dashboard, a Spring Boot REST gateway, and a Python FastAPI AI service with five in-memory Random Forest classifiers."
+description: "SmartStock360 three-tier design: React 19 frontend, Spring Boot 4.1 REST gateway on port 8080, and Python FastAPI AI with five classifiers."
 ---
 
 SmartStock360 is organized as a classic three-tier web application where each tier has a single, well-scoped responsibility: the React frontend handles all user interaction and visualization, the Spring Boot middleware owns the REST contract, business data persistence, and cross-tier orchestration, and the Python FastAPI service owns all machine-learning inference. No tier reaches past its immediate neighbor — React never calls Python directly, and Python never touches the MySQL database. This separation makes each tier independently deployable, testable, and replaceable.
@@ -23,11 +23,11 @@ The diagram below shows the full call path from a user action in the browser to 
 ┌─────────────────────────────────────────────────────────────────────┐
 │              TIER 2 · Spring Boot Middleware · port 8080            │
 │                                                                     │
-│   REST API                                                          │
+│   REST API  (@CrossOrigin(origins = "*"))                           │
 │   ├── GET  /api/productos          ←── JPA → MySQL (smartstock)     │
 │   └── POST /api/productos/predict  ──► proxy to Python :8001        │
 └──────────────────────────────┬──────────────────────────────────────┘
-                               │ HTTP (RestTemplate / WebClient)
+                               │ HTTP (RestTemplate)
                                ▼
 ┌─────────────────────────────────────────────────────────────────────┐
 │              TIER 3 · Python FastAPI AI Service · port 8001         │
@@ -79,6 +79,10 @@ export const obtenerProductos = async () => {
 
 - `obtenerProductos()` — issues `GET /api/productos` to retrieve the product catalog from MySQL via Spring Boot.
 - `predecirDemanda(datosProducto)` — issues `POST /api/productos/predict` with a product payload; Spring Boot proxies this to the Python AI service and returns the prediction.
+
+<Note>
+The `API_URL` in `api.ts` points to the production deployment at `https://swifttask.tech/universidad/api/productos`. For local development, change this value to `http://localhost:8080/api/productos` to route requests to your local Spring Boot instance.
+</Note>
 
 **Key frontend dependencies** (from `package.json`):
 
@@ -136,7 +140,13 @@ With `ddl-auto=update`, Hibernate automatically creates or alters tables on star
 | `GET` | `/api/productos` | Returns the full product catalog from MySQL |
 | `POST` | `/api/productos/predict` | Accepts a product payload, proxies to Python `/predict/smart-stock`, returns the AI prediction |
 
-The proxy target for prediction requests is `http://127.0.0.1:8001/predict/smart-stock` — the Smart Stock 360 demand classification model running on the Python AI service.
+The `ProductoController` is annotated with `@CrossOrigin(origins = "*")`, allowing requests from any origin — including the React dev server on port `5173` and the production frontend deployment.
+
+The proxy target for prediction requests is `http://127.0.0.1:8001/predict/smart-stock` — the Smart Stock 360 demand classification model running on the Python AI service. Spring Boot uses `RestTemplate` to forward the request and relay the response.
+
+<Note>
+Spring Boot proxies **only** to `/predict/smart-stock`. The other four Python model endpoints (`/predict/fraud-shield`, `/predict/cyber-sentinel`, `/predict/utp-risk`, `/predict/talent-match`) are available directly on the Python service at port `8001` and are not exposed through the Spring Boot gateway. Spring Boot does not include Swagger — interactive API documentation is provided only by the Python FastAPI service at `http://localhost:8001/docs`.
+</Note>
 
 ---
 
@@ -226,11 +236,11 @@ The following steps trace the complete path of a single demand prediction reques
   <Step title="User triggers prediction in React">
     The user views a product in the React dashboard and clicks "Ejecutar Predicción IA". The `predecirDemanda(datosProducto)` function in `src/services/api.ts` fires an Axios `POST` to `/api/productos/predict` on the Spring Boot server at port `8080`.
   </Step>
-  <Step title="Spring Boot receives and validates the request">
-    The `ProductoController` in Spring Boot accepts the incoming JSON payload. It may enrich the payload with data from the MySQL `smartstock` database (e.g., current stock levels retrieved via JPA) before forwarding.
+  <Step title="Spring Boot receives the request">
+    The `ProductoController` (annotated `@CrossOrigin(origins = "*")`) accepts the incoming JSON payload and passes it to `ProductoService.predecirStock()`, which forwards it directly to the Python AI service.
   </Step>
   <Step title="Spring Boot proxies to Python FastAPI">
-    Spring Boot issues an HTTP `POST` to `http://127.0.0.1:8001/predict/smart-stock`, passing the product data as a JSON body. The Python service receives the request and deserializes it into a `StockRequest` Pydantic model.
+    `ProductoService` uses `RestTemplate` to issue an HTTP `POST` to `http://127.0.0.1:8001/predict/smart-stock`, passing the product data as a JSON body. The Python service receives the request and deserializes it into a `StockRequest` Pydantic model.
   </Step>
   <Step title="Random Forest inference">
     The Python service builds a feature vector from the seven `StockRequest` fields — `precio`, `stock_actual`, `ventas_7d`, `descuento_pct`, `temporada`, `dias_sin_reabastecer`, `rating_producto` — and runs `RandomForestClassifier.predict()` and `predict_proba()` to obtain the class label, confidence score, and full probability ranking.
@@ -239,7 +249,7 @@ The following steps trace the complete path of a single demand prediction reques
     The Python endpoint constructs the response envelope: `caso`, `prediccion`, `confianza`, `ranking`, `recomendaciones` (three actionable strings), and the original `entrada` for auditability. This JSON is returned to Spring Boot.
   </Step>
   <Step title="Spring Boot relays the response to React">
-    Spring Boot returns the Python response body (or a wrapped version of it) as the HTTP response to the original Axios call. The React component receives the structured JSON and renders the prediction label, confidence percentage, probability chart, and recommendations list in the dashboard.
+    Spring Boot returns the Python response body as the HTTP response to the original Axios call. The React component receives the structured JSON and renders the prediction label, confidence percentage, probability ranking, and recommendations list in the dashboard.
   </Step>
 </Steps>
 

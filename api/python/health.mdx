@@ -1,7 +1,7 @@
 ---
 title: "GET /health — AI Service Health and Model Status Check"
 sidebarTitle: "GET /health"
-description: "GET /health returns the running status of the Python AI service and lists all five model keys loaded into memory since startup."
+description: "GET /health returns the running status of the Python AI service and lists all five model keys trained and loaded into memory at startup."
 ---
 
 The `/health` endpoint provides a lightweight liveness check for the SmartStock360 Python AI service. It confirms the service is accepting requests and returns the exact set of model keys that were trained and registered during the application's startup event. Integrate this endpoint into your load balancer health checks or monitoring dashboards to detect service restarts or failed model initialisation before issuing any prediction requests.

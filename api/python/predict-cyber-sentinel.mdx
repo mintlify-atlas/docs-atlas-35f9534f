@@ -1,7 +1,7 @@
 ---
 title: "POST /predict/cyber-sentinel — Security Incident Severity"
 sidebarTitle: "POST /predict/cyber-sentinel"
-description: "POST /predict/cyber-sentinel scores a cybersecurity incident across four severity levels from BAJO to CRITICO using six network and host vulnerability metrics."
+description: "POST /predict/cyber-sentinel scores a cybersecurity incident into four severity levels from BAJO to CRITICO using six network and host metrics."
 ---
 
 The `/predict/cyber-sentinel` endpoint evaluates a cybersecurity incident snapshot across six network and host metrics and classifies it into one of four severity tiers. The RandomForest model combines failed login volume, open port exposure, unpatched critical vulnerabilities, anomalous traffic percentage, number of affected endpoints, and the overall patch coverage rate to derive a composite risk score. The response provides confidence, a full four-tier probability ranking, and targeted remediation recommendations for your security operations centre.

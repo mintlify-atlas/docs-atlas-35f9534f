@@ -75,6 +75,76 @@ Every prediction endpoint returns the same JSON envelope, regardless of which mo
 | `recomendaciones` | `array` | Actionable suggestions based on the predicted label |
 | `entrada` | `object` | Echo of the exact request payload received |
 
+## API Endpoints
+
+The service exposes seven endpoints. Two utility endpoints are available immediately on startup; five prediction endpoints accept POST requests.
+
+### GET /health
+
+Returns a liveness check confirming that all five models loaded successfully.
+
+```bash
+curl http://localhost:8001/health
+```
+
+```json
+{
+  "status": "ok",
+  "modelos_cargados": [
+    "utp-risk",
+    "fraud-shield",
+    "cyber-sentinel",
+    "smart-stock",
+    "talent-match"
+  ]
+}
+```
+
+### GET /metadata
+
+Returns the ordered feature list and label list for every loaded model. Useful for programmatically validating request payloads before sending them.
+
+```bash
+curl http://localhost:8001/metadata
+```
+
+```json
+{
+  "utp-risk": {
+    "features": ["promedio_actual", "asistencia_pct", "tareas_entregadas_pct", "participacion_pct", "horas_estudio_semana", "nota_pc_anterior"],
+    "labels": ["RIESGO_ALTO", "RIESGO_BAJO", "RIESGO_MEDIO"]
+  },
+  "fraud-shield": {
+    "features": ["monto", "hora_24", "intentos_previos", "antiguedad_cliente_meses", "dispositivo_nuevo", "pais_riesgo", "compras_ultima_hora"],
+    "labels": ["FRAUDE_PROBABLE", "REVISION_MANUAL", "TRANSACCION_SEGURA"]
+  },
+  "cyber-sentinel": {
+    "features": ["intentos_login_fallidos", "puertos_abiertos", "vulnerabilidades_criticas", "trafico_anomalo_pct", "equipos_afectados", "parcheado_pct"],
+    "labels": ["ALTO", "BAJO", "CRITICO", "MEDIO"]
+  },
+  "smart-stock": {
+    "features": ["precio", "stock_actual", "ventas_7d", "descuento_pct", "temporada", "dias_sin_reabastecer", "rating_producto"],
+    "labels": ["DEMANDA_ALTA_REABASTECER", "DEMANDA_BAJA_OPTIMIZAR", "DEMANDA_MEDIA_MONITOREAR"]
+  },
+  "talent-match": {
+    "features": ["javascript", "react", "spring_boot", "python_datos", "sql", "experiencia_proyectos", "preferencia"],
+    "labels": ["BACKEND_SPRING", "DATA_ANALYST_JUNIOR", "FRONTEND_REACT", "FULLSTACK_JUNIOR"]
+  }
+}
+```
+
+### POST /predict/\* (five endpoints)
+
+Each prediction endpoint accepts the model-specific JSON body and returns the [common response shape](#common-response-shape) described below. See each model's page for the full request schema and examples.
+
+| Endpoint | Model |
+|---|---|
+| `POST /predict/utp-risk` | UTP Risk AI |
+| `POST /predict/fraud-shield` | Fraud Shield |
+| `POST /predict/cyber-sentinel` | Cyber Sentinel |
+| `POST /predict/smart-stock` | Smart Stock 360 |
+| `POST /predict/talent-match` | Talent Match AI |
+
 ## Explore Each Model
 
 <CardGroup cols={2}>

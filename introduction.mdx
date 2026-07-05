@@ -1,7 +1,7 @@
 ---
 title: "SmartStock360: AI-Powered Inventory Intelligence Platform"
 sidebarTitle: "Introduction"
-description: "SmartStock360 connects React, Spring Boot, and Python FastAPI to deliver real-time demand forecasting, fraud detection, and five AI-driven business intelligence models."
+description: "SmartStock360 unites React 19, Spring Boot 4.1, and Python FastAPI to deliver five in-memory AI models for demand forecasting and business intelligence."
 ---
 
 SmartStock360 is a full-stack inventory intelligence platform that bridges a React 19 dashboard, a Spring Boot 4.x REST gateway, and a Python FastAPI AI engine to put machine-learning predictions directly in the hands of business users. Instead of requiring data scientists, external model hosting, or third-party ML services, SmartStock360 trains five Random Forest classifiers entirely in-memory at startup and serves predictions through a clean REST interface — so the moment the Python service launches, every model is ready to answer queries in milliseconds.
@@ -32,7 +32,7 @@ SmartStock360 is built on three well-defined tiers, each using modern, productio
 
 **Tier 1 — React Frontend**
 
-The dashboard is built with **React 19** and bundled with **Vite 8**. It is written in **TypeScript 6** and communicates with the Spring Boot backend exclusively through **Axios 1.x** HTTP calls. The two core service functions — `obtenerProductos` (GET) and `predecirDemanda` (POST) — are defined in `src/services/api.ts` and map directly to the Spring Boot `/api/productos` resource.
+The dashboard is built with **React 19** and bundled with **Vite 8**. It is written in **TypeScript 6** and communicates with the Spring Boot backend exclusively through **Axios 1.18** HTTP calls. The two core service functions — `obtenerProductos` (GET) and `predecirDemanda` (POST) — are defined in `src/services/api.ts` and map directly to the Spring Boot `/api/productos` resource.
 
 **Tier 2 — Spring Boot Middleware**
 
@@ -40,7 +40,7 @@ The backend runs on **Spring Boot 4.1** (requiring **Java 21**) and exposes a RE
 
 **Tier 3 — Python FastAPI AI Service**
 
-The AI engine is built with **FastAPI 0.115** and served by **Uvicorn 0.30** on port `8001`. It uses **scikit-learn 1.5.2**, **NumPy 2.1.1**, and **Pydantic 2.9.2**. All five models are trained on startup using `RandomForestClassifier` with 180 estimators and a maximum depth of 7. Interactive Swagger documentation is available at `http://localhost:8001/docs` once the service is running.
+The AI engine is built with **FastAPI 0.115.0** and served by **Uvicorn 0.30.6** on port `8001`. It uses **scikit-learn 1.5.2**, **NumPy 2.1.1**, and **Pydantic 2.9.2**. All five models are trained on startup using `RandomForestClassifier` with 180 estimators and a maximum depth of 7. Interactive Swagger documentation is available at `http://localhost:8001/docs` once the service is running.
 
 ## Overall Data Flow
 

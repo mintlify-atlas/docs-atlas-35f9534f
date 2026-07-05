@@ -1,7 +1,7 @@
 ---
 title: "Frontend API Service: Connecting React to Spring Boot"
 sidebarTitle: "API Service"
-description: "The SmartStock360 frontend uses a thin Axios service layer to communicate with the Spring Boot backend for product listing and AI-powered demand prediction calls."
+description: "Learn how SmartStock360 uses a thin Axios service layer to fetch products and submit AI demand prediction requests to the Spring Boot backend."
 ---
 
 All HTTP communication between the SmartStock360 React frontend and the Spring Boot backend is handled by a single thin service module located at `src/services/api.ts`. The file exports two async functions — one for fetching the product list and one for submitting a prediction payload — keeping the transport logic cleanly separated from the UI component in `App.tsx`.

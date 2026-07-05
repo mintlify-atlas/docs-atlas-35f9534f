@@ -1,7 +1,7 @@
 ---
 title: "GET /metadata — AI Model Features and Class Labels"
 sidebarTitle: "GET /metadata"
-description: "GET /metadata returns each loaded model's input feature names and output class labels, enabling clients to validate payloads before calling prediction endpoints."
+description: "GET /metadata returns each model input feature names and output class labels, enabling clients to validate payloads before calling prediction endpoints."
 ---
 
 The `/metadata` endpoint exposes the internal configuration of every model registered in the service. For each of the five models it returns the ordered list of input feature names expected in a prediction request and the full set of output class labels the model can produce. Use this endpoint to drive dynamic form validation in your React or Spring Boot frontend, or to auto-generate typed request schemas without hard-coding field names in client code.

@@ -1,7 +1,7 @@
 ---
 title: "POST /predict/smart-stock — Inventory Demand Forecasting"
 sidebarTitle: "POST /predict/smart-stock"
-description: "POST /predict/smart-stock classifies product demand into three tiers and returns replenishment recommendations based on price, stock, sales, and season data."
+description: "POST /predict/smart-stock classifies product demand into three tiers and returns replenishment recommendations based on price, stock, sales, and season."
 ---
 
 The `/predict/smart-stock` endpoint runs a product's current sales and inventory signals through the SmartStock360 RandomForest classifier to produce one of three demand tier labels. The model weighs discount level, seasonal context, recent sales velocity, days without replenishment, and customer rating against current stock coverage. The response includes a confidence score, a full probability ranking across all three labels, and actionable replenishment recommendations ready to display in your inventory dashboard.

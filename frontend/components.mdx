@@ -1,7 +1,7 @@
 ---
-title: "SmartStock360 React Components and UI Structure"
+title: "SmartStock360 React UI Components and App Structure"
 sidebarTitle: "Components"
-description: "Understand the SmartStock360 React component structure — the product card, AI prediction results panel, and inventory table — and learn how to extend or customize them."
+description: "Explore the SmartStock360 single-component UI: a product card, AI prediction results panel, and inventory table all rendered from App.tsx."
 ---
 
 SmartStock360's frontend follows a deliberately lean single-file architecture: the entire UI lives inside `src/App.tsx`. This makes the codebase easy to read end-to-end, with no prop-drilling across multiple files and no additional component library beyond Bootstrap 5 (loaded via CDN in `index.html`) and Bootstrap Icons. The three logical UI sections — the product card, the prediction results panel, and the inventory table — are rendered as sibling columns and card elements within a single Bootstrap container.

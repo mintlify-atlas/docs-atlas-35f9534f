@@ -1,7 +1,7 @@
 ---
-title: "Get Started with SmartStock360 in Three Steps"
+title: "Run SmartStock360 Locally: Python, Spring Boot, and React"
 sidebarTitle: "Quickstart"
-description: "Run all three SmartStock360 services locally — Python FastAPI AI engine, Spring Boot backend, and React dashboard — and make your first demand prediction."
+description: "Run SmartStock360 locally: start all three service tiers and send your first AI-powered inventory prediction from the React dashboard."
 ---
 
 This guide walks you through cloning the SmartStock360 repository and bringing all three service tiers online on your local machine. By the end you will have the Python AI engine training its five models on startup, the Spring Boot REST gateway connected to MySQL, and the React dashboard live in your browser — ready to run your first AI-powered inventory prediction.
@@ -114,7 +114,7 @@ Ensure the following tools are installed and available on your `PATH` before pro
     mysql -u root -p -e "CREATE DATABASE smartstock;"
     ```
 
-    No further schema setup is required — Spring Boot's `spring.jpa.hibernate.ddl-auto=update` setting will create all tables automatically when it first starts.
+    No further schema setup is required. Spring Boot's `application.properties` sets `spring.jpa.hibernate.ddl-auto=update`, which instructs Hibernate to automatically create any missing tables and columns on startup to match the current JPA entity definitions — no manual SQL schema migration needed for local development.
   </Step>
 
   <Step title="Configure Spring Boot">
@@ -168,9 +168,11 @@ Ensure the following tools are installed and available on your `PATH` before pro
 
     Vite will print a local URL — open **`http://localhost:5173`** in your browser to access the SmartStock360 dashboard.
 
-    The frontend connects to Spring Boot using the Axios service layer defined in `src/services/api.ts`:
+    The frontend's API service layer is defined in `src/services/api.ts`:
 
     ```typescript
+    import axios from 'axios';
+
     const API_URL = 'https://swifttask.tech/universidad/api/productos';
 
     export const obtenerProductos = async () => {
@@ -183,10 +185,14 @@ Ensure the following tools are installed and available on your `PATH` before pro
         return response.data;
     };
     ```
+
+    <Warning>
+      The `API_URL` is set to the production endpoint `https://swifttask.tech/universidad/api/productos`. For local development, change this value to `http://localhost:8080/api/productos` so that the frontend routes requests to your local Spring Boot instance on port `8080`.
+    </Warning>
   </Step>
 
   <Step title="Run your first prediction">
-    With all three services running, navigate to the product list in the React dashboard at `http://localhost:5173`. Select a product and click **"Ejecutar Predicción IA"**.
+    With all three services running, navigate to the SmartStock360 dashboard at `http://localhost:5173`. The product list is loaded automatically from the MySQL database via Spring Boot. Click **"Ejecutar Predicción IA"** to run a demand prediction.
 
     The request travels from your browser → Spring Boot (port 8080) → Python FastAPI (port 8001) → Smart Stock 360 Random Forest model, and the prediction is rendered directly in the dashboard, including the demand classification, confidence percentage, probability ranking, and recommended actions.
 
