@@ -1,0 +1,123 @@
+---
+title: "Setting Up the SmartStock360 React Frontend"
+sidebarTitle: "Frontend Setup"
+description: "Install, configure, and run the SmartStock360 React 19 + Vite + TypeScript frontend dashboard that displays inventory data and triggers AI demand predictions."
+---
+
+The SmartStock360 frontend is a single-page React application that serves as the visual interface for inventory management and AI-powered demand forecasting. It displays a product card with demo values, lets users trigger predictions against the Spring Boot backend, renders AI results (label, confidence score, and recommendations), and shows a live inventory table sourced from MySQL through the REST API.
+
+## Tech Stack
+
+<CardGroup cols={2}>
+  <Card title="React 19.2.7" icon="react">
+    Latest React with concurrent features and the new JSX transform.
+  </Card>
+  <Card title="Vite 8 + TypeScript 6" icon="bolt">
+    Lightning-fast dev server and HMR backed by strict TypeScript compilation.
+  </Card>
+  <Card title="Axios 1.18" icon="arrow-right-arrow-left">
+    Promise-based HTTP client used for all backend communication.
+  </Card>
+  <Card title="oxlint" icon="shield-check">
+    Rust-based linter for fast, zero-config linting of the TypeScript source.
+  </Card>
+</CardGroup>
+
+## Prerequisites
+
+Before running the frontend you need:
+
+- **Node.js 18 or later** — the Vite 8 build pipeline requires it
+- **npm** — bundled with Node.js; no separate install needed
+- A running instance of the SmartStock360 Spring Boot backend (or the deployed URL) reachable at the configured `API_URL`
+
+## Setup
+
+<Steps>
+  <Step title="Navigate to the frontend directory">
+    From the repository root, change into the Vite project folder:
+
+    ```bash
+    cd frontend/frontend-smartstock
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Install all production and development dependencies declared in `package.json`:
+
+    ```bash
+    npm install
+    ```
+
+    This pulls in React, ReactDOM, Axios, Vite, the React plugin, TypeScript, type definitions, and oxlint.
+  </Step>
+
+  <Step title="Start the development server">
+    Launch the Vite dev server with hot module replacement:
+
+    ```bash
+    npm run dev
+    ```
+
+    The application will be available at **`http://localhost:5173`**. Vite proxies nothing by default — API calls go directly to the `API_URL` configured in `src/services/api.ts`.
+  </Step>
+
+  <Step title="Build for production">
+    Compile TypeScript and bundle the app for deployment:
+
+    ```bash
+    npm run build
+    ```
+
+    The optimised output lands in the `dist/` directory, ready to be served from any static host or web server. The Vite config sets `base: '/universidad/'`, so all asset paths will be rooted at that sub-path.
+  </Step>
+</Steps>
+
+## Available npm Scripts
+
+| Script | Command | Purpose |
+|---|---|---|
+| `dev` | `vite` | Start local dev server at `localhost:5173` |
+| `build` | `tsc -b && vite build` | Type-check then bundle to `dist/` |
+| `lint` | `oxlint` | Run the Rust-based linter across all source files |
+| `preview` | `vite preview` | Locally preview the production `dist/` build |
+
+## Configuring the API Base URL
+
+The API base URL is hardcoded in `src/services/api.ts`. By default it points to the deployed production endpoint:
+
+```typescript
+const API_URL = 'https://swifttask.tech/universidad/api/productos';
+```
+
+For **local development** against a locally running Spring Boot instance, update that constant to:
+
+```typescript
+const API_URL = 'http://localhost:8080/api/productos';
+```
+
+Save the file — Vite's HMR will pick up the change immediately without restarting the dev server.
+
+<Warning>
+  Do not commit the local URL to version control. Consider using a `.env` file with `VITE_API_URL` and referencing `import.meta.env.VITE_API_URL` instead so the URL stays out of source code.
+</Warning>
+
+## Vite Configuration
+
+The project's `vite.config.ts` is minimal and intentional:
+
+```typescript
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+  base: '/universidad/',
+})
+```
+
+The `base: '/universidad/'` setting means the production build expects to be served from the `/universidad/` sub-path — matching the deployed URL at `https://swifttask.tech/universidad/`.
+
+<Tip>
+  The repository includes a pre-built production bundle in the `update/dist/` directory. If you just want to inspect the compiled output or deploy without a local Node.js build step, that directory can be served directly by any static file server or dropped into a web root without running `npm run build`.
+</Tip>

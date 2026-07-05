@@ -1,0 +1,164 @@
+---
+title: "Smart Stock 360: AI Demand Forecasting for Inventory"
+sidebarTitle: "Smart Stock"
+description: "The Smart Stock 360 model classifies product demand into three tiers and generates replenishment recommendations based on price, sales velocity, discount, and season."
+---
+
+Smart Stock 360 helps inventory managers decide when to reorder by classifying each product into one of three demand tiers. The model combines sales velocity, active discounts, seasonal context, product rating, and current coverage to produce an actionable label along with concrete replenishment recommendations.
+
+## Model Details
+
+| Property | Value |
+|---|---|
+| Model key | `smart-stock` |
+| Endpoint | `POST /predict/smart-stock` |
+| Training samples | 300 synthetic samples (numpy random state 45) |
+| Classifier | `RandomForestClassifier(n_estimators=180, max_depth=7, random_state=42, class_weight="balanced_subsample")` |
+
+## Output Labels
+
+| Label | Meaning |
+|---|---|
+| `DEMANDA_ALTA_REABASTECER` | High demand, low coverage — restock urgently |
+| `DEMANDA_MEDIA_MONITOREAR` | Moderate demand — monitor and prepare a moderate order |
+| `DEMANDA_BAJA_OPTIMIZAR` | Low demand — reduce immediate purchase, avoid overstock |
+
+## Label Decision Logic
+
+The labelling function computes two intermediate values before assigning a class:
+
+```python
+def label_stock(row):
+    precio, stock, ventas, desc, temp, dias, rating = row
+    demand = (
+        ventas * 0.09
+        + desc  * 0.7
+        + temp  * 18
+        + rating * 8
+        - precio * 0.006
+        + dias  * 0.22
+    )
+    cobertura = stock / max(ventas, 1)   # days of coverage
+
+    if demand >= 70 and cobertura < 3:
+        return "DEMANDA_ALTA_REABASTECER"
+    if demand >= 45:
+        return "DEMANDA_MEDIA_MONITOREAR"
+    return "DEMANDA_BAJA_OPTIMIZAR"
+```
+
+A product scores DEMANDA_ALTA_REABASTECER only when the demand signal is strong **and** current stock covers fewer than 3 days of sales.
+
+## Input Fields
+
+<ParamField body="precio" type="float" required>
+  Current product price in local currency. Range: **1 – 5 000**. Higher prices slightly decrease the demand score.
+</ParamField>
+
+<ParamField body="stock_actual" type="integer" required>
+  Units currently in stock. Range: **0 – 10 000**. Used to calculate stock coverage relative to recent sales.
+</ParamField>
+
+<ParamField body="ventas_7d" type="integer" required>
+  Units sold in the last 7 days. Range: **0 – 5 000**. Primary driver of the demand score.
+</ParamField>
+
+<ParamField body="descuento_pct" type="float" required>
+  Active discount percentage on the product. Range: **0 – 90**. A higher discount amplifies perceived demand.
+</ParamField>
+
+<ParamField body="temporada" type="integer" required>
+  Current season context. Range: **0 – 2**.
+  - `0` = normal period
+  - `1` = campaign / promotional period
+  - `2` = holiday / peak demand
+</ParamField>
+
+<ParamField body="dias_sin_reabastecer" type="integer" required>
+  Number of days since the last restock event. Range: **0 – 120**. Longer gaps increase the demand score.
+</ParamField>
+
+<ParamField body="rating_producto" type="float" required>
+  Product rating on a 1–5 scale. Range: **1 – 5**. Higher ratings increase the demand score.
+</ParamField>
+
+## Recommendations by Label
+
+| Label | Recommendations |
+|---|---|
+| `DEMANDA_ALTA_REABASTECER` | Restock within 48 hours · Maintain promotion if margin allows · Display a red alert on the dashboard |
+| `DEMANDA_MEDIA_MONITOREAR` | Monitor daily sales · Prepare a moderate order if the season continues · Compare against substitute products |
+| `DEMANDA_BAJA_OPTIMIZAR` | Reduce immediate purchase · Evaluate a promotion or bundle · Avoid overstock and review pricing |
+
+## Example Request & Response
+
+```bash
+curl -X POST http://localhost:8001/predict/smart-stock \
+  -H "Content-Type: application/json" \
+  -d '{
+    "precio": 120.0,
+    "stock_actual": 40,
+    "ventas_7d": 200,
+    "descuento_pct": 25.0,
+    "temporada": 2,
+    "dias_sin_reabastecer": 14,
+    "rating_producto": 4.5
+  }'
+```
+
+```json
+{
+  "caso": "SmartStock360",
+  "prediccion": "DEMANDA_ALTA_REABASTECER",
+  "confianza": 0.9211,
+  "ranking": [
+    { "clase": "DEMANDA_ALTA_REABASTECER", "probabilidad": 0.9211 },
+    { "clase": "DEMANDA_MEDIA_MONITOREAR", "probabilidad": 0.0612 },
+    { "clase": "DEMANDA_BAJA_OPTIMIZAR",   "probabilidad": 0.0177 }
+  ],
+  "recomendaciones": [
+    "Reabastecer en las próximas 48 horas.",
+    "Mantener promoción si el margen lo permite.",
+    "Mostrar alerta roja en el dashboard."
+  ],
+  "entrada": {
+    "precio": 120.0,
+    "stock_actual": 40,
+    "ventas_7d": 200,
+    "descuento_pct": 25.0,
+    "temporada": 2,
+    "dias_sin_reabastecer": 14,
+    "rating_producto": 4.5
+  }
+}
+```
+
+## Response Fields
+
+<ResponseField name="caso" type="string">
+  Always `"SmartStock360"` for this endpoint.
+</ResponseField>
+
+<ResponseField name="prediccion" type="string">
+  Predicted demand label: `DEMANDA_ALTA_REABASTECER`, `DEMANDA_MEDIA_MONITOREAR`, or `DEMANDA_BAJA_OPTIMIZAR`.
+</ResponseField>
+
+<ResponseField name="confianza" type="float">
+  Probability of the top prediction, rounded to 4 decimal places.
+</ResponseField>
+
+<ResponseField name="ranking" type="array">
+  All three demand classes sorted by probability descending. Each element contains `clase` (string) and `probabilidad` (float).
+</ResponseField>
+
+<ResponseField name="recomendaciones" type="array">
+  List of actionable replenishment recommendations for the predicted label.
+</ResponseField>
+
+<ResponseField name="entrada" type="object">
+  Echo of the exact request payload that was received by the server.
+</ResponseField>
+
+<Note>
+  The `cobertura` (coverage) calculation is `stock_actual / max(ventas_7d, 1)`. Sending `ventas_7d = 0` will not cause a division-by-zero error — the denominator is clamped to 1.
+</Note>

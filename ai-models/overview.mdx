@@ -1,0 +1,96 @@
+---
+title: "SmartStock360 AI Models: Five In-Memory Classifiers"
+sidebarTitle: "Overview"
+description: "SmartStock360 ships five scikit-learn Random Forest classifiers that train in-memory at startup — covering inventory, fraud, cybersecurity, academic risk, and talent matching."
+---
+
+SmartStock360's AI service is a FastAPI application that hosts five scikit-learn Random Forest classifiers. All models are trained entirely in memory at startup from synthetic data — no external model files, databases, or checkpoints are required. Once the server is running, every endpoint is immediately ready to accept prediction requests.
+
+## Shared Classifier Configuration
+
+Every model uses the same `RandomForestClassifier` hyperparameters, ensuring consistent behaviour across all five domains:
+
+```python
+RandomForestClassifier(
+    n_estimators=180,
+    max_depth=7,
+    random_state=42,
+    class_weight="balanced_subsample"
+)
+```
+
+`balanced_subsample` reweights classes at each bootstrap draw, which prevents majority-class dominance in the synthetic training sets. `random_state=42` guarantees reproducible predictions on every server restart.
+
+## ModelPack Architecture
+
+Each model is wrapped in a `ModelPack` instance that bundles four things together:
+
+- **`features`** — ordered list of input feature names
+- **`labels`** — list of string class names
+- **`model`** — the trained `RandomForestClassifier`
+- **`encoder`** — a fitted `LabelEncoder` mapping integer indices back to label strings
+
+The `predict()` method accepts a `Dict[str, float]`, builds a numpy row in feature order, runs inference, and returns a dictionary with three keys:
+
+| Key | Type | Description |
+|---|---|---|
+| `label` | `str` | Winning class name |
+| `confidence` | `float` | Probability of the winning class (0–1, 4 decimal places) |
+| `ranking` | `list` | All classes sorted by probability descending |
+
+## All Five Models at a Glance
+
+| Model Key | Endpoint | Output Labels |
+|---|---|---|
+| `smart-stock` | `POST /predict/smart-stock` | `DEMANDA_ALTA_REABASTECER`, `DEMANDA_MEDIA_MONITOREAR`, `DEMANDA_BAJA_OPTIMIZAR` |
+| `fraud-shield` | `POST /predict/fraud-shield` | `FRAUDE_PROBABLE`, `REVISION_MANUAL`, `TRANSACCION_SEGURA` |
+| `cyber-sentinel` | `POST /predict/cyber-sentinel` | `CRITICO`, `ALTO`, `MEDIO`, `BAJO` |
+| `utp-risk` | `POST /predict/utp-risk` | `RIESGO_ALTO`, `RIESGO_MEDIO`, `RIESGO_BAJO` |
+| `talent-match` | `POST /predict/talent-match` | `FRONTEND_REACT`, `BACKEND_SPRING`, `DATA_ANALYST_JUNIOR`, `FULLSTACK_JUNIOR` |
+
+## Common Response Shape
+
+Every prediction endpoint returns the same JSON envelope, regardless of which model was called:
+
+```json
+{
+  "caso": "<model name>",
+  "prediccion": "<label>",
+  "confianza": 0.87,
+  "ranking": [
+    { "clase": "LABEL_A", "probabilidad": 0.87 },
+    { "clase": "LABEL_B", "probabilidad": 0.13 }
+  ],
+  "recomendaciones": ["..."],
+  "entrada": { }
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `caso` | `string` | Human-readable model name |
+| `prediccion` | `string` | Predicted class label |
+| `confianza` | `float` | Confidence score of the top prediction |
+| `ranking` | `array` | All classes with their individual probabilities |
+| `recomendaciones` | `array` | Actionable suggestions based on the predicted label |
+| `entrada` | `object` | Echo of the exact request payload received |
+
+## Explore Each Model
+
+<CardGroup cols={2}>
+  <Card title="Smart Stock 360" icon="boxes-stacked" href="/ai-models/smart-stock">
+    Inventory demand forecasting — classifies products into high, medium, or low demand tiers.
+  </Card>
+  <Card title="Fraud Shield" icon="shield-halved" href="/ai-models/fraud-shield">
+    Real-time transaction risk classification across three risk levels.
+  </Card>
+  <Card title="Cyber Sentinel" icon="bug-slash" href="/ai-models/cyber-sentinel">
+    Cybersecurity incident severity scoring from BAJO to CRITICO.
+  </Card>
+  <Card title="UTP Risk AI" icon="graduation-cap" href="/ai-models/utp-risk">
+    Student academic performance risk prediction across three risk bands.
+  </Card>
+  <Card title="Talent Match AI" icon="user-tie" href="/ai-models/talent-match">
+    Developer skill profile classification into four tech career paths.
+  </Card>
+</CardGroup>

@@ -1,20 +1,82 @@
 ---
-title: "Introduction"
-description: "Welcome to your project"
+title: "SmartStock360: AI-Powered Inventory Intelligence Platform"
+sidebarTitle: "Home"
+description: "SmartStock360 is a full-stack platform connecting React, Spring Boot, and Python FastAPI to deliver real-time inventory predictions and multi-domain AI classifications."
 ---
 
-Write a short description of your product here. What it does, who it's for, and what they can accomplish with it.
+SmartStock360 is an AI-powered inventory and business intelligence platform built on a three-tier architecture. A React frontend communicates with a Spring Boot middleware layer, which in turn calls a Python FastAPI service running five in-memory Random Forest classifiers — covering demand forecasting, fraud detection, cybersecurity risk, academic performance, and talent matching.
 
-<Tip>
-  Ready to make this your own? Start by editing this page. Update your `docs.json` file to customize your site. Then fill out the [Quickstart](/quickstart) page.
-</Tip>
+<CardGroup cols={2}>
+  <Card title="Introduction" icon="house" href="/introduction">
+    Understand what SmartStock360 does and the problems it solves.
+  </Card>
+  <Card title="Architecture" icon="diagram-project" href="/architecture">
+    Explore the three-tier system design: React → Spring Boot → Python FastAPI.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get all three services running locally in minutes.
+  </Card>
+  <Card title="AI Models Service" icon="brain" href="/ai-models/overview">
+    Learn about the five ML models powering SmartStock360's predictions.
+  </Card>
+</CardGroup>
 
-<Card title="Quickstart" icon="rocket" href="/quickstart">
-  This card links to the quickstart page in your project.
-</Card>
-<Card title="Components" icon="puzzle-piece" href="https://mintlify.com/docs/components">
-  Add cards, callouts, steps, tabs, and more to design and structure your pages.
-</Card>
-<Card title="Settings" icon="gear" href="https://mintlify.com/docs/organize/settings">
-  Set your site name, branding, and navigation in the `docs.json` file.
-</Card>
+## What SmartStock360 Provides
+
+SmartStock360 ships five AI-powered prediction endpoints, each backed by a Random Forest classifier trained in-memory at startup. No external model hosting or API keys are required.
+
+<CardGroup cols={2}>
+  <Card title="Smart Stock 360" icon="boxes-stacked" href="/ai-models/smart-stock">
+    Predict product demand and get replenishment recommendations.
+  </Card>
+  <Card title="Fraud Shield" icon="shield-halved" href="/ai-models/fraud-shield">
+    Classify financial transactions as safe, suspicious, or fraudulent.
+  </Card>
+  <Card title="Cyber Sentinel" icon="lock" href="/ai-models/cyber-sentinel">
+    Score cybersecurity incident severity across network and host metrics.
+  </Card>
+  <Card title="UTP Risk AI" icon="graduation-cap" href="/ai-models/utp-risk">
+    Evaluate student academic risk based on performance indicators.
+  </Card>
+  <Card title="Talent Match AI" icon="user-tie" href="/ai-models/talent-match">
+    Match tech candidates to Frontend, Backend, Data, or Fullstack profiles.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/python/health">
+    Full reference for all Spring Boot and Python FastAPI endpoints.
+  </Card>
+</CardGroup>
+
+## Get Up and Running
+
+<Steps>
+  <Step title="Start the Python AI Service">
+    Install dependencies and launch the FastAPI server on port 8001. All five models train automatically at startup.
+    ```bash
+    cd update/Kit_Python_Modelos_IA_JavaScript_Avanzado_S15_UTP
+    pip install -r requirements.txt
+    uvicorn app:app --reload --port 8001
+    ```
+  </Step>
+  <Step title="Configure and Start Spring Boot">
+    Set up a MySQL database named `smartstock`, update `application.properties`, and run the Spring Boot application on port 8080.
+    ```bash
+    cd smartstock
+    ./mvnw spring-boot:run
+    ```
+  </Step>
+  <Step title="Launch the React Frontend">
+    Install Node dependencies and start the Vite dev server. The dashboard connects to Spring Boot to load products and run predictions.
+    ```bash
+    cd frontend/frontend-smartstock
+    npm install
+    npm run dev
+    ```
+  </Step>
+  <Step title="Run Your First Prediction">
+    With all three services running, open the dashboard, select a product, and click **Ejecutar Predicción IA** to get an AI-powered demand forecast.
+  </Step>
+</Steps>
+
+<Note>
+  The Python AI service must be running on port 8001 before starting Spring Boot, because Spring Boot calls it directly at `http://127.0.0.1:8001/predict/smart-stock`. See the [Quickstart](/quickstart) for full setup details.
+</Note>

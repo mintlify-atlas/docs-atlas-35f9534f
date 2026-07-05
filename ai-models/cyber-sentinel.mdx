@@ -1,0 +1,169 @@
+---
+title: "Cyber Sentinel: Cybersecurity Incident Severity Scoring"
+sidebarTitle: "Cyber Sentinel"
+description: "Cyber Sentinel scores IT security incidents across four severity levels — BAJO to CRITICO — using login failures, open ports, vulnerabilities, and patch coverage."
+---
+
+Cyber Sentinel classifies the severity of an active IT security incident into one of four levels. By combining failed login attempts, open network ports, known critical vulnerabilities, anomalous traffic, affected endpoints, and patch coverage, the model gives security teams an immediate severity verdict and a prioritised list of remediation steps.
+
+## Model Details
+
+| Property | Value |
+|---|---|
+| Model key | `cyber-sentinel` |
+| Endpoint | `POST /predict/cyber-sentinel` |
+| Training samples | 300 synthetic samples (numpy random state 44) |
+| Classifier | `RandomForestClassifier(n_estimators=180, max_depth=7, random_state=42, class_weight="balanced_subsample")` |
+
+## Output Labels
+
+| Label | Meaning |
+|---|---|
+| `CRITICO` | Immediate response required — full incident-response protocol |
+| `ALTO` | High severity — escalate to security team now |
+| `MEDIO` | Moderate severity — investigate and apply targeted controls |
+| `BAJO` | Low severity — continue monitoring and document evidence |
+
+## Label Decision Logic
+
+The labelling function computes a weighted risk score across all six inputs:
+
+```python
+def label_cyber(row):
+    logins, ports, vulns, traf, equipos, patch = row
+    risk = (
+        logins  * 0.25
+        + ports   * 0.45
+        + vulns   * 7
+        + traf    * 0.8
+        + equipos * 0.18
+        + (100 - patch) * 0.65   # unpatched systems
+    )
+    if risk >= 115:
+        return "CRITICO"
+    if risk >= 75:
+        return "ALTO"
+    if risk >= 40:
+        return "MEDIO"
+    return "BAJO"
+```
+
+| Feature | Weight | Notes |
+|---|---|---|
+| `intentos_login_fallidos` | ×0.25 | Brute-force signal |
+| `puertos_abiertos` | ×0.45 | Attack surface proxy |
+| `vulnerabilidades_criticas` | ×7 | Highest per-unit weight |
+| `trafico_anomalo_pct` | ×0.8 | Exfiltration / lateral movement signal |
+| `equipos_afectados` | ×0.18 | Blast radius |
+| `(100 – parcheado_pct)` | ×0.65 | Unpatched exposure |
+
+## Input Fields
+
+<ParamField body="intentos_login_fallidos" type="integer" required>
+  Total failed login attempts detected in the current incident window. Range: **0 – 200**. Contributes 0.25 points each.
+</ParamField>
+
+<ParamField body="puertos_abiertos" type="integer" required>
+  Number of externally reachable open ports identified on affected systems. Range: **0 – 100**. Contributes 0.45 points each.
+</ParamField>
+
+<ParamField body="vulnerabilidades_criticas" type="integer" required>
+  Count of unmitigated CVE-critical vulnerabilities present on affected assets. Range: **0 – 20**. Carries the highest per-unit weight of 7 points each.
+</ParamField>
+
+<ParamField body="trafico_anomalo_pct" type="float" required>
+  Percentage of observed network traffic classified as anomalous. Range: **0 – 100**. Contributes 0.8 points per percentage point.
+</ParamField>
+
+<ParamField body="equipos_afectados" type="integer" required>
+  Number of endpoints or servers confirmed as affected by the incident. Range: **0 – 500**. Contributes 0.18 points each.
+</ParamField>
+
+<ParamField body="parcheado_pct" type="float" required>
+  Percentage of systems in scope that have the latest security patches applied. Range: **0 – 100**. Lower values increase risk — the model uses `(100 – parcheado_pct) × 0.65`.
+</ParamField>
+
+## Recommendations by Label
+
+Recommendations are dynamic — the `recommendation_cyber()` function inspects the raw input values and appends specific tips:
+
+| Condition | Recommendation added |
+|---|---|
+| `vulnerabilidades_criticas >= 5` | Prioritise patching critical vulnerabilities |
+| `trafico_anomalo_pct >= 50` | Analyse traffic and isolate anomalous network segments |
+| `intentos_login_fallidos >= 50` | Activate temporary account lockout and review credentials |
+| `parcheado_pct < 70` | Raise the patched-systems percentage before closing the incident |
+| None of the above | Continue monitoring and document incident evidence |
+
+## Example Request & Response
+
+```bash
+curl -X POST http://localhost:8001/predict/cyber-sentinel \
+  -H "Content-Type: application/json" \
+  -d '{
+    "intentos_login_fallidos": 90,
+    "puertos_abiertos": 35,
+    "vulnerabilidades_criticas": 8,
+    "trafico_anomalo_pct": 65.0,
+    "equipos_afectados": 120,
+    "parcheado_pct": 45.0
+  }'
+```
+
+```json
+{
+  "caso": "CyberSentinel",
+  "prediccion": "CRITICO",
+  "confianza": 0.8833,
+  "ranking": [
+    { "clase": "CRITICO", "probabilidad": 0.8833 },
+    { "clase": "ALTO",    "probabilidad": 0.0944 },
+    { "clase": "MEDIO",   "probabilidad": 0.0167 },
+    { "clase": "BAJO",    "probabilidad": 0.0056 }
+  ],
+  "recomendaciones": [
+    "Priorizar parcheo de vulnerabilidades críticas.",
+    "Analizar tráfico y aislar segmentos con comportamiento anómalo.",
+    "Activar bloqueo temporal y revisión de credenciales.",
+    "Elevar porcentaje de equipos parchados antes de cerrar el incidente."
+  ],
+  "entrada": {
+    "intentos_login_fallidos": 90,
+    "puertos_abiertos": 35,
+    "vulnerabilidades_criticas": 8,
+    "trafico_anomalo_pct": 65.0,
+    "equipos_afectados": 120,
+    "parcheado_pct": 45.0
+  }
+}
+```
+
+## Response Fields
+
+<ResponseField name="caso" type="string">
+  Always `"CyberSentinel"` for this endpoint.
+</ResponseField>
+
+<ResponseField name="prediccion" type="string">
+  Predicted severity label: `CRITICO`, `ALTO`, `MEDIO`, or `BAJO`.
+</ResponseField>
+
+<ResponseField name="confianza" type="float">
+  Probability of the top prediction, rounded to 4 decimal places.
+</ResponseField>
+
+<ResponseField name="ranking" type="array">
+  All four severity classes sorted by probability descending. Each element contains `clase` (string) and `probabilidad` (float).
+</ResponseField>
+
+<ResponseField name="recomendaciones" type="array">
+  Dynamically generated list of remediation recommendations based on the specific input values and predicted label.
+</ResponseField>
+
+<ResponseField name="entrada" type="object">
+  Echo of the exact request payload received by the server.
+</ResponseField>
+
+<Note>
+  Unlike the other models, Cyber Sentinel recommendations are **input-value-aware**: the same predicted label can generate different recommendation lists depending on which thresholds the raw inputs cross. Always inspect `recomendaciones` rather than assuming a fixed message per label.
+</Note>

@@ -1,0 +1,254 @@
+---
+title: "Spring Boot REST API Endpoints for Product Management"
+sidebarTitle: "API Reference"
+description: "Reference for the two Spring Boot REST endpoints: list all products from MySQL and POST a product payload to receive an AI demand prediction from the Python service."
+---
+
+The SmartStock360 Spring Boot service exposes two REST endpoints under the `/api/productos` path. The first returns the full product catalog from MySQL. The second accepts a product feature payload and proxies it to the Python FastAPI AI service, returning a structured demand-prediction response. Both endpoints are served by the embedded Tomcat container on port `8080`.
+
+**Base URL:** `http://localhost:8080`
+
+---
+
+## GET /api/productos
+
+Fetches all product records from the `producto` MySQL table and returns them as a JSON array. No authentication, query parameters, or request body are required.
+
+### Request
+
+```
+GET /api/productos
+```
+
+This endpoint takes no parameters and no request body. It calls `ProductoRepository.findAll()` internally and serialises the result using Jackson's default camelCase naming strategy.
+
+### Response Fields
+
+<ResponseField name="id" type="number">
+  Surrogate primary key, auto-assigned by MySQL.
+</ResponseField>
+
+<ResponseField name="nombre" type="string">
+  Product display name.
+</ResponseField>
+
+<ResponseField name="precio" type="number">
+  Unit price (decimal).
+</ResponseField>
+
+<ResponseField name="stockActual" type="number">
+  Current units available in inventory.
+</ResponseField>
+
+<ResponseField name="ventas7d" type="number">
+  Number of units sold in the last 7 days.
+</ResponseField>
+
+<ResponseField name="descuentoPct" type="number">
+  Active discount percentage applied to this product (0–100).
+</ResponseField>
+
+<ResponseField name="temporada" type="number">
+  Season code — `0` = normal, `1` = campaign, `2` = holiday/high demand.
+</ResponseField>
+
+<ResponseField name="diasSinReabastecer" type="number">
+  Number of days elapsed since the last restock event.
+</ResponseField>
+
+<ResponseField name="ratingProducto" type="number">
+  Average customer rating on a 0.0–5.0 scale.
+</ResponseField>
+
+### Example Response
+
+```json
+[
+  {
+    "id": 1,
+    "nombre": "Zapatillas Deportivas",
+    "precio": 129.90,
+    "stockActual": 80,
+    "ventas7d": 420,
+    "descuentoPct": 20,
+    "temporada": 2,
+    "diasSinReabastecer": 18,
+    "ratingProducto": 4.6
+  },
+  {
+    "id": 2,
+    "nombre": "Auriculares Bluetooth",
+    "precio": 59.90,
+    "stockActual": 150,
+    "ventas7d": 210,
+    "descuentoPct": 10,
+    "temporada": 0,
+    "diasSinReabastecer": 5,
+    "ratingProducto": 4.2
+  }
+]
+```
+
+<CodeGroup>
+  ```bash curl
+  curl -X GET http://localhost:8080/api/productos \
+    -H "Accept: application/json"
+  ```
+</CodeGroup>
+
+---
+
+## POST /api/productos/predict
+
+Accepts a `PredictDto` JSON body containing the product's feature vector, forwards the payload verbatim to the Python FastAPI service at `http://127.0.0.1:8001/predict/smart-stock` using Spring's `RestTemplate`, and returns the raw AI response JSON to the caller.
+
+<Warning>
+  The Python FastAPI AI service **must be running** at `http://127.0.0.1:8001` before calling this endpoint. If the process is not started, `RestTemplate` will throw a connection-refused exception and the endpoint will return an HTTP 500 error.
+</Warning>
+
+### Request
+
+```
+POST /api/productos/predict
+Content-Type: application/json
+```
+
+### Request Body Parameters
+
+<ParamField body="precio" type="number" required>
+  Unit price of the product. Used as a price-sensitivity signal by the AI model.
+</ParamField>
+
+<ParamField body="stock_actual" type="integer" required>
+  Current units in stock. Low values relative to `ventas_7d` indicate restock urgency.
+</ParamField>
+
+<ParamField body="ventas_7d" type="integer" required>
+  Units sold in the last 7 days. Primary demand velocity signal.
+</ParamField>
+
+<ParamField body="descuento_pct" type="number" required>
+  Active discount percentage (0.0–100.0). Influences demand uplift prediction.
+</ParamField>
+
+<ParamField body="temporada" type="integer" required>
+  Season code passed directly to the model — `0` = normal, `1` = campaign, `2` = holiday/high demand.
+</ParamField>
+
+<ParamField body="dias_sin_reabastecer" type="integer" required>
+  Days elapsed since the last restock. High values increase predicted stockout risk.
+</ParamField>
+
+<ParamField body="rating_producto" type="number" required>
+  Average customer rating (0.0–5.0). Higher ratings correlate with higher predicted demand.
+</ParamField>
+
+### Example Request Body
+
+```json
+{
+  "precio": 129.90,
+  "stock_actual": 80,
+  "ventas_7d": 420,
+  "descuento_pct": 20,
+  "temporada": 2,
+  "dias_sin_reabastecer": 18,
+  "rating_producto": 4.6
+}
+```
+
+<CodeGroup>
+  ```bash curl
+  curl -X POST http://localhost:8080/api/productos/predict \
+    -H "Content-Type: application/json" \
+    -d '{
+      "precio": 129.90,
+      "stock_actual": 80,
+      "ventas_7d": 420,
+      "descuento_pct": 20,
+      "temporada": 2,
+      "dias_sin_reabastecer": 18,
+      "rating_producto": 4.6
+    }'
+  ```
+</CodeGroup>
+
+### Response Fields
+
+The response is the raw JSON object returned by the Python AI service, passed through by Spring Boot without modification.
+
+<ResponseField name="prediccion" type="string">
+  Human-readable demand prediction label (e.g. `"Alta demanda"`, `"Demanda moderada"`, `"Baja demanda"`).
+</ResponseField>
+
+<ResponseField name="confianza" type="number">
+  Model confidence score for the predicted class, expressed as a value between `0.0` and `1.0`.
+</ResponseField>
+
+<ResponseField name="ranking" type="string">
+  Priority ranking for restock action (e.g. `"Crítico"`, `"Medio"`, `"Bajo"`).
+</ResponseField>
+
+<ResponseField name="recomendaciones" type="array">
+  Array of actionable recommendation strings generated by the AI model for this product.
+</ResponseField>
+
+<ResponseField name="entrada" type="object">
+  Echo of the input feature vector the model received, useful for debugging and audit trails.
+</ResponseField>
+
+### Example Response
+
+```json
+{
+  "prediccion": "Alta demanda",
+  "confianza": 0.94,
+  "ranking": "Crítico",
+  "recomendaciones": [
+    "Reabastecer de inmediato — stock para menos de 2 días al ritmo actual.",
+    "Considerar incrementar el pedido en un 30% dado el contexto de temporada alta.",
+    "Evaluar reducir el descuento actual; la demanda no requiere estímulo adicional."
+  ],
+  "entrada": {
+    "precio": 129.90,
+    "stock_actual": 80,
+    "ventas_7d": 420,
+    "descuento_pct": 20,
+    "temporada": 2,
+    "dias_sin_reabastecer": 18,
+    "rating_producto": 4.6
+  }
+}
+```
+
+<Note>
+  The `entrada` field in the response mirrors the payload Spring Boot forwarded to Python. You can use it to verify that the correct feature values reached the model, especially when integrating with dynamic frontend forms.
+</Note>
+
+---
+
+## How the Proxy Works
+
+Understanding the internal flow helps when debugging prediction failures:
+
+```
+Client
+  │
+  │  POST /api/productos/predict  { PredictDto JSON }
+  ▼
+ProductoController  (Spring Boot, port 8080)
+  │
+  │  ProductoService.predecirStock(request)
+  │  restTemplate.postForObject(
+  │      "http://127.0.0.1:8001/predict/smart-stock",
+  │      request, String.class
+  │  )
+  ▼
+Python FastAPI AI Service  (port 8001)
+  │
+  │  Returns prediction JSON
+  ▼
+ProductoController  →  raw JSON String response  →  Client
+```
+
+`ProductoService` constructs a `RestTemplate` instance directly and issues a synchronous `POST`. The raw response string from Python is returned as-is, with `produces = "application/json"` on the controller method ensuring the correct `Content-Type` header is set in the reply.

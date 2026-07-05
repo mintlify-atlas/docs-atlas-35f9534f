@@ -1,72 +1,90 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mintlify Starter Kit",
+  "name": "SmartStock360",
+  "theme": "luma",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
-  },
-  "favicon": "/favicon.svg",
-  "navigation": {
-    "pages": [
-      {
-        "group": "Getting Started",
-        "pages": [
-          "index",
-          "quickstart"
-        ]
-      }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
+    "primary": "#2563EB",
+    "light": "#EFF6FF",
+    "dark": "#1E3A8A"
   },
   "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
     "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://app.mintlify.com"
+      "type": "github",
+      "href": "https://github.com/JoseOlivares19/Proyecto-PC3-JavaScript-Avanzado"
     }
-  },
-  "contextual": {
-    "options": [
-      "copy",
-      "view",
-      "chatgpt",
-      "claude",
-      "perplexity",
-      "mcp",
-      "cursor",
-      "vscode"
-    ]
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
+      "github": "https://github.com/JoseOlivares19/Proyecto-PC3-JavaScript-Avanzado"
     }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "architecture",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Backend",
+            "pages": [
+              "backend/spring-boot-setup",
+              "backend/database-configuration",
+              "backend/spring-api-reference"
+            ]
+          },
+          {
+            "group": "Frontend",
+            "pages": [
+              "frontend/setup",
+              "frontend/components",
+              "frontend/api-service"
+            ]
+          },
+          {
+            "group": "AI Models Service",
+            "pages": [
+              "ai-models/overview",
+              "ai-models/setup",
+              "ai-models/smart-stock",
+              "ai-models/fraud-shield",
+              "ai-models/cyber-sentinel",
+              "ai-models/utp-risk",
+              "ai-models/talent-match"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Spring Boot API",
+            "pages": [
+              "api/spring/products-list",
+              "api/spring/products-predict"
+            ]
+          },
+          {
+            "group": "Python AI API",
+            "pages": [
+              "api/python/health",
+              "api/python/metadata",
+              "api/python/predict-smart-stock",
+              "api/python/predict-fraud-shield",
+              "api/python/predict-cyber-sentinel",
+              "api/python/predict-utp-risk",
+              "api/python/predict-talent-match"
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

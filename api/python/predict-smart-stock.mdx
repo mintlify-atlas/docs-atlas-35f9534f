@@ -1,0 +1,137 @@
+---
+title: "POST /predict/smart-stock — Inventory Demand Forecasting"
+sidebarTitle: "POST /predict/smart-stock"
+description: "POST /predict/smart-stock classifies product demand into three tiers and returns replenishment recommendations based on price, stock, sales, and season data."
+---
+
+The `/predict/smart-stock` endpoint runs a product's current sales and inventory signals through the SmartStock360 RandomForest classifier to produce one of three demand tier labels. The model weighs discount level, seasonal context, recent sales velocity, days without replenishment, and customer rating against current stock coverage. The response includes a confidence score, a full probability ranking across all three labels, and actionable replenishment recommendations ready to display in your inventory dashboard.
+
+## Endpoint
+
+```
+POST http://localhost:8001/predict/smart-stock
+Content-Type: application/json
+```
+
+## Request Body
+
+<ParamField body="precio" type="float" required>
+  Unit price of the product in local currency. Must be between `1` and `5000`.
+</ParamField>
+
+<ParamField body="stock_actual" type="integer" required>
+  Current units available in warehouse. Must be between `0` and `10000`.
+</ParamField>
+
+<ParamField body="ventas_7d" type="integer" required>
+  Total units sold in the last 7 days. Must be between `0` and `5000`.
+</ParamField>
+
+<ParamField body="descuento_pct" type="float" required>
+  Active discount percentage applied to the product. Must be between `0` and `90`.
+</ParamField>
+
+<ParamField body="temporada" type="integer" required>
+  Current season or sales context. Accepted values:
+  - `0` — Normal period
+  - `1` — Campaign / promotional period
+  - `2` — Holiday / peak demand period
+</ParamField>
+
+<ParamField body="dias_sin_reabastecer" type="integer" required>
+  Number of days since the last stock replenishment. Must be between `0` and `120`.
+</ParamField>
+
+<ParamField body="rating_producto" type="float" required>
+  Average customer rating for the product. Must be between `1.0` and `5.0`.
+</ParamField>
+
+## Example Request
+
+```bash
+curl -X POST http://localhost:8001/predict/smart-stock \
+  -H "Content-Type: application/json" \
+  -d '{
+    "precio": 129.99,
+    "stock_actual": 45,
+    "ventas_7d": 320,
+    "descuento_pct": 25.0,
+    "temporada": 1,
+    "dias_sin_reabastecer": 18,
+    "rating_producto": 4.6
+  }'
+```
+
+## Example Response
+
+```json
+{
+  "caso": "SmartStock360",
+  "prediccion": "DEMANDA_ALTA_REABASTECER",
+  "confianza": 0.9124,
+  "ranking": [
+    { "clase": "DEMANDA_ALTA_REABASTECER", "probabilidad": 0.9124 },
+    { "clase": "DEMANDA_MEDIA_MONITOREAR", "probabilidad": 0.0712 },
+    { "clase": "DEMANDA_BAJA_OPTIMIZAR",   "probabilidad": 0.0164 }
+  ],
+  "recomendaciones": [
+    "Reabastecer en las próximas 48 horas.",
+    "Mantener promoción si el margen lo permite.",
+    "Mostrar alerta roja en el dashboard."
+  ],
+  "entrada": {
+    "precio": 129.99,
+    "stock_actual": 45,
+    "ventas_7d": 320,
+    "descuento_pct": 25.0,
+    "temporada": 1,
+    "dias_sin_reabastecer": 18,
+    "rating_producto": 4.6
+  }
+}
+```
+
+## Response Fields
+
+<ResponseField name="caso" type="string">
+  Human-readable model identifier. Always `"SmartStock360"` for this endpoint.
+</ResponseField>
+
+<ResponseField name="prediccion" type="string">
+  The top predicted demand label. One of:
+
+  | Label | Meaning |
+  |---|---|
+  | `DEMANDA_ALTA_REABASTECER` | High demand — immediate replenishment required |
+  | `DEMANDA_MEDIA_MONITOREAR` | Medium demand — monitor daily and prepare moderate order |
+  | `DEMANDA_BAJA_OPTIMIZAR` | Low demand — avoid overstock, review pricing or bundling |
+</ResponseField>
+
+<ResponseField name="confianza" type="float">
+  Probability assigned to the top predicted class, in the range `0.0` to `1.0`. Higher values indicate a more decisive classification.
+</ResponseField>
+
+<ResponseField name="ranking" type="array of objects">
+  Probability distribution over all three demand labels, sorted in descending order of probability.
+
+  <Expandable title="Ranking item fields">
+    <ResponseField name="clase" type="string">
+      One of the three demand label strings.
+    </ResponseField>
+    <ResponseField name="probabilidad" type="float">
+      Model probability for this class, rounded to four decimal places.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="recomendaciones" type="array of strings">
+  Contextual replenishment actions generated from the predicted label and input field values. Typically 1–3 actionable strings ready to surface in a UI notification or alert.
+</ResponseField>
+
+<ResponseField name="entrada" type="object">
+  Echo of the validated request payload as parsed by Pydantic. Useful for logging and audit trails without re-serialising the original request.
+</ResponseField>
+
+<Warning>
+  `temporada` must be an integer `0`, `1`, or `2`. Passing a string such as `"campaña"` will return a `422 Unprocessable Entity` error.
+</Warning>

@@ -1,0 +1,60 @@
+---
+title: "GET /health — AI Service Health and Model Status Check"
+sidebarTitle: "GET /health"
+description: "GET /health returns the running status of the Python AI service and lists all five model keys loaded into memory since startup."
+---
+
+The `/health` endpoint provides a lightweight liveness check for the SmartStock360 Python AI service. It confirms the service is accepting requests and returns the exact set of model keys that were trained and registered during the application's startup event. Integrate this endpoint into your load balancer health checks or monitoring dashboards to detect service restarts or failed model initialisation before issuing any prediction requests.
+
+## Endpoint
+
+```
+GET http://localhost:8001/health
+```
+
+No query parameters, path parameters, or request body are required.
+
+## Example Request
+
+```bash
+curl -X GET http://localhost:8001/health
+```
+
+## Example Response
+
+```json
+{
+  "status": "ok",
+  "modelos_cargados": [
+    "utp-risk",
+    "fraud-shield",
+    "cyber-sentinel",
+    "smart-stock",
+    "talent-match"
+  ]
+}
+```
+
+## Response Fields
+
+<ResponseField name="status" type="string" required>
+  Indicates whether the service is operational. Always returns `"ok"` when the process is reachable and all models have been loaded successfully.
+</ResponseField>
+
+<ResponseField name="modelos_cargados" type="array of strings" required>
+  An ordered list of model keys that are currently loaded in memory and ready to serve prediction requests. Each key corresponds to one of the five `/predict/*` routes.
+
+  <Expandable title="Possible model keys">
+    | Key | Prediction endpoint |
+    |---|---|
+    | `utp-risk` | `POST /predict/utp-risk` |
+    | `fraud-shield` | `POST /predict/fraud-shield` |
+    | `cyber-sentinel` | `POST /predict/cyber-sentinel` |
+    | `smart-stock` | `POST /predict/smart-stock` |
+    | `talent-match` | `POST /predict/talent-match` |
+  </Expandable>
+</ResponseField>
+
+<Note>
+  `modelos_cargados` always lists exactly the five model keys — `utp-risk`, `fraud-shield`, `cyber-sentinel`, `smart-stock`, and `talent-match` — because all five RandomForest classifiers are trained and registered together during the FastAPI `startup` event. If any model fails to train, the service will not start.
+</Note>

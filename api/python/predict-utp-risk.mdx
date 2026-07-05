@@ -1,0 +1,129 @@
+---
+title: "POST /predict/utp-risk — Academic Performance Risk Assessment"
+sidebarTitle: "POST /predict/utp-risk"
+description: "POST /predict/utp-risk predicts a student's academic risk level — RIESGO_BAJO, RIESGO_MEDIO, or RIESGO_ALTO — from grades, attendance, and study behavior."
+---
+
+The `/predict/utp-risk` endpoint evaluates a student's current academic standing using six performance and engagement metrics and classifies them into one of three risk tiers. The RandomForest model combines the student's running average, class attendance rate, task completion rate, participation score, weekly study hours, and the grade from the most recent practice exam to produce a composite academic risk score. The response includes confidence, a three-tier probability ranking, and personalised recommendations to help tutors and academic advisors intervene early.
+
+## Endpoint
+
+```
+POST http://localhost:8001/predict/utp-risk
+Content-Type: application/json
+```
+
+## Request Body
+
+<ParamField body="promedio_actual" type="float" required>
+  Student's current weighted average grade on the UTP 0–20 scale. Must be between `0.0` and `20.0`.
+</ParamField>
+
+<ParamField body="asistencia_pct" type="float" required>
+  Percentage of scheduled class sessions the student has attended. Must be between `0.0` and `100.0`. Values below `75` trigger an attendance recommendation.
+</ParamField>
+
+<ParamField body="tareas_entregadas_pct" type="float" required>
+  Percentage of assigned tasks submitted on time. Must be between `0.0` and `100.0`. Values below `70` trigger a task-completion recommendation.
+</ParamField>
+
+<ParamField body="participacion_pct" type="float" required>
+  Percentage of participation opportunities (questions, forums, live interactions) the student has engaged with. Must be between `0.0` and `100.0`.
+</ParamField>
+
+<ParamField body="horas_estudio_semana" type="float" required>
+  Average number of self-study hours per week reported or tracked for this student. Must be between `0.0` and `40.0`. Values below `6` trigger a study-hours recommendation.
+</ParamField>
+
+<ParamField body="nota_pc_anterior" type="float" required>
+  Grade obtained in the most recent practice exam (PC), on the UTP 0–20 scale. Must be between `0.0` and `20.0`. Values below `12` trigger a revision recommendation.
+</ParamField>
+
+## Example Request
+
+```bash
+curl -X POST http://localhost:8001/predict/utp-risk \
+  -H "Content-Type: application/json" \
+  -d '{
+    "promedio_actual": 9.5,
+    "asistencia_pct": 62.0,
+    "tareas_entregadas_pct": 55.0,
+    "participacion_pct": 40.0,
+    "horas_estudio_semana": 3.5,
+    "nota_pc_anterior": 8.0
+  }'
+```
+
+## Example Response
+
+```json
+{
+  "caso": "UTP RiskAI",
+  "prediccion": "RIESGO_ALTO",
+  "confianza": 0.9211,
+  "ranking": [
+    { "clase": "RIESGO_ALTO",  "probabilidad": 0.9211 },
+    { "clase": "RIESGO_MEDIO", "probabilidad": 0.0618 },
+    { "clase": "RIESGO_BAJO",  "probabilidad": 0.0171 }
+  ],
+  "recomendaciones": [
+    "Subir asistencia: el sistema detecta pérdida de continuidad académica.",
+    "Regularizar entregas: las tareas evidencian práctica sostenida.",
+    "Aumentar horas de práctica semanal con ejercicios guiados.",
+    "Reforzar puntos débiles de la práctica anterior antes de la evaluación final."
+  ],
+  "entrada": {
+    "promedio_actual": 9.5,
+    "asistencia_pct": 62.0,
+    "tareas_entregadas_pct": 55.0,
+    "participacion_pct": 40.0,
+    "horas_estudio_semana": 3.5,
+    "nota_pc_anterior": 8.0
+  }
+}
+```
+
+## Response Fields
+
+<ResponseField name="caso" type="string">
+  Human-readable model identifier. Always `"UTP RiskAI"` for this endpoint.
+</ResponseField>
+
+<ResponseField name="prediccion" type="string">
+  The top predicted academic risk tier. One of:
+
+  | Label | Meaning |
+  |---|---|
+  | `RIESGO_ALTO` | High academic risk — immediate advisor intervention recommended |
+  | `RIESGO_MEDIO` | Moderate risk — monitor weekly and encourage targeted improvement |
+  | `RIESGO_BAJO` | Low risk — student is on track; maintain current rhythm |
+</ResponseField>
+
+<ResponseField name="confianza" type="float">
+  Probability assigned to the top predicted risk class, in the range `0.0` to `1.0`.
+</ResponseField>
+
+<ResponseField name="ranking" type="array of objects">
+  Probability distribution across all three risk labels, sorted in descending order of probability.
+
+  <Expandable title="Ranking item fields">
+    <ResponseField name="clase" type="string">
+      One of the three risk label strings: `RIESGO_ALTO`, `RIESGO_MEDIO`, or `RIESGO_BAJO`.
+    </ResponseField>
+    <ResponseField name="probabilidad" type="float">
+      Model probability for this class, rounded to four decimal places.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="recomendaciones" type="array of strings">
+  Personalised academic recommendations derived from which specific thresholds were crossed in the input fields. If no thresholds are crossed (strong student), a single encouragement message is returned instead.
+</ResponseField>
+
+<ResponseField name="entrada" type="object">
+  Echo of the validated request payload as parsed by Pydantic, useful for storing alongside the student record in your academic management system.
+</ResponseField>
+
+<Note>
+  All grade fields (`promedio_actual`, `nota_pc_anterior`) use the UTP 0–20 grading scale. The passing threshold is 11. Scores below this level carry the highest individual weight in the model's composite risk formula.
+</Note>
